@@ -1,5 +1,5 @@
 -- Stargate Command dialing computer, by Darkmoon Hollow (also built into the Eclipse Gate mod)
--- For Just Stargate Mod + CC: Tweaked. Install: wget https://raw.githubusercontent.com/Darkmoon-Hollow-Development/SGC-Dialing-Program/main/sgc.lua sgc
+-- For Just Stargate Mod + CC: Tweaked. Install: wget https://raw.githubusercontent.com/Darkmoon-Hollow-Development/sgc-program/main/sgc.lua sgc.lua
 -- An SGC-style dialing screen for a Just Stargate Mod gate: the gate with its spinning ring and chevrons, the address
 -- being dialed, an address book, the iris and IDC codes, sounds through any speaker, the base alert and a self-destruct,
 -- and a pocket-computer remote over rednet ("sgc remote"). Everything it keeps is in /sgc on this computer.
@@ -1994,11 +1994,22 @@ local function remoteRequest(id, msg, protocol)
                 break
             end
         end
-    elseif msg.cmd == "iris" then actions.iris()
-    elseif msg.cmd == "close" then actions.close()
-    elseif msg.cmd == "abort" then actions.abort()
+    elseif msg.cmd == "iris" or msg.cmd == "close" or msg.cmd == "abort" then
+        -- done by the screen's loop: they talk to the gate, and this listener must never stop listening
+        os.queueEvent("sgc_remote_cmd", msg.cmd)
     end
     rednet.send(id, { ok = true, state = snapshot() }, "sgc")
+end
+
+-- Remotes (pocket computers, HollowOS) are answered here, on their own. The screen's loop spends most of its time
+-- waiting on the gate, and a computer drops any other event that arrives while it waits on a peripheral, so remote
+-- messages handled there went missing. This loop only waits for messages and answers from what's already known.
+local function remoteListener()
+    while true do
+        local _, id, msg, protocol = os.pullEvent("rednet_message")
+        local ok, err = pcall(remoteRequest, id, msg, protocol)
+        if not ok then pcall(rednet.send, id, { ok = false, err = "ERROR: " .. tostring(err) }, "sgc") end
+    end
 end
 
 local function lastString(e)
@@ -2087,8 +2098,10 @@ local function onEvent(e)
                 break
             end
         end
-    elseif name == "rednet_message" then
-        remoteRequest(e[2], e[3], e[4])
+    elseif name == "sgc_remote_cmd" then
+        if e[2] == "iris" then actions.iris()
+        elseif e[2] == "close" then actions.close()
+        elseif e[2] == "abort" then actions.abort() end
     elseif name == "char" then
         local c = string.lower(e[2])
         local n = tonumber(c)
@@ -2328,7 +2341,7 @@ do
     local a = (id * 7919 + 1018352365) % 100000000000
     state.auth = string.format("%011d-%07d", a, (id * 104729 + 4354393) % 10000000)
 end
-parallel.waitForAny(ui, dialer)
+parallel.waitForAny(ui, dialer, remoteListener)
 alert(false)
 term.setBackgroundColor(colors.black)
 term.clear()

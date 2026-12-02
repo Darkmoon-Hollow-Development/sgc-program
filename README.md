@@ -33,14 +33,14 @@ Made by Darkmoon Hollow. It's also built into the Eclipse Gate mod, which sets i
 On the computer:
 
 ```
-wget https://raw.githubusercontent.com/Darkmoon-Hollow-Development/SGC-Dialing-Program/main/sgc.lua sgc
+wget https://raw.githubusercontent.com/Darkmoon-Hollow-Development/sgc-program/main/sgc.lua sgc.lua
 ```
 
 Then run `sgc`. To update to the newest version later, delete the old one and get it again (your address book, IDC codes and log are kept):
 
 ```
-delete sgc
-wget https://raw.githubusercontent.com/Darkmoon-Hollow-Development/SGC-Dialing-Program/main/sgc.lua sgc
+delete sgc.lua
+wget https://raw.githubusercontent.com/Darkmoon-Hollow-Development/sgc-program/main/sgc.lua sgc.lua
 ```
 
 To have it start whenever the computer boots:
